@@ -2,8 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { Card, CardContent } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
-import { BookOpen, Users, FileText, Plus, ClipboardCheck, Calculator, Loader2, Calendar, ClipboardList, NotebookPen, CalendarClock } from 'lucide-react';
+import { BookOpen, Users, FileText, Plus, ClipboardCheck, Calculator, Loader2, Calendar, ClipboardList, NotebookPen, CalendarClock, UserPlus, Settings2 } from 'lucide-react';
 import { ConsolidatedExamCreator } from '@/components/shared/ConsolidatedExamCreator';
 import { TeacherExamBuilder } from '@/components/teacher/TeacherExamBuilder';
 import { EnhancedExamResults } from '@/components/teacher/EnhancedExamResults';
@@ -29,6 +30,7 @@ interface TeacherStats {
 
 export const TeacherDashboard = () => {
   const { user } = useAuth();
+  const [activeSection, setActiveSection] = useState('exams');
   const [examRevision, setExamRevision] = useState(0);
   const [stats, setStats] = useState<TeacherStats>({
     totalExams: 0,
@@ -156,35 +158,49 @@ export const TeacherDashboard = () => {
         </div>
 
         {/* Main Content Tabs */}
-        <Tabs defaultValue="exams" className="w-full">
-          <div className="overflow-x-auto">
-            <TabsList className="flex w-max min-w-full h-auto gap-1 p-1">
-              <TabsTrigger value="exams" className="text-xs sm:text-sm px-3 py-2 whitespace-nowrap">My Exams</TabsTrigger>
-              <TabsTrigger value="students-list" className="text-xs sm:text-sm px-3 py-2 whitespace-nowrap">Students</TabsTrigger>
-              <TabsTrigger value="results" className="text-xs sm:text-sm px-3 py-2 whitespace-nowrap">Student Results</TabsTrigger>
-              <TabsTrigger value="timetable" className="text-xs sm:text-sm px-3 py-2 whitespace-nowrap">
-                Timetable
-              </TabsTrigger>
-              <TabsTrigger value="attendance" className="text-xs sm:text-sm px-3 py-2 whitespace-nowrap">
-                Attendance
-              </TabsTrigger>
-              <TabsTrigger value="results-mgmt" className="text-xs sm:text-sm px-3 py-2 whitespace-nowrap">
-                Results Management
-              </TabsTrigger>
-              <TabsTrigger value="assignments-mgr" className="text-xs sm:text-sm px-3 py-2 whitespace-nowrap">
-                Assignments
-              </TabsTrigger>
-              <TabsTrigger value="lesson-notes" className="text-xs sm:text-sm px-3 py-2 whitespace-nowrap">
-                Lesson Notes
-              </TabsTrigger>
-              <TabsTrigger value="leave" className="text-xs sm:text-sm px-3 py-2 whitespace-nowrap">
-                Leave
-              </TabsTrigger>
-              <TabsTrigger value="profile" className="text-xs sm:text-sm px-3 py-2 whitespace-nowrap">My Profile</TabsTrigger>
-              <TabsTrigger value="students" className="text-xs sm:text-sm px-3 py-2 whitespace-nowrap">Create Student</TabsTrigger>
-              <TabsTrigger value="assignments" className="text-xs sm:text-sm px-3 py-2 whitespace-nowrap">Class Assignments</TabsTrigger>
-            </TabsList>
-          </div>
+        <Tabs value={activeSection} onValueChange={setActiveSection} orientation="vertical" className="w-full">
+          <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_16rem] lg:items-start">
+            <aside className="min-w-0 lg:sticky lg:top-5 lg:col-start-2 lg:row-start-1">
+              <div className="lg:hidden">
+                <Select value={activeSection} onValueChange={setActiveSection}>
+                  <SelectTrigger aria-label="Staff portal section">
+                    <SelectValue placeholder="Choose a section" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="exams">My Exams</SelectItem>
+                    <SelectItem value="students-list">Students</SelectItem>
+                    <SelectItem value="results">Student Results</SelectItem>
+                    <SelectItem value="timetable">Timetable</SelectItem>
+                    <SelectItem value="attendance">Attendance</SelectItem>
+                    <SelectItem value="results-mgmt">Results Management</SelectItem>
+                    <SelectItem value="assignments-mgr">Assignments</SelectItem>
+                    <SelectItem value="lesson-notes">Lesson Notes</SelectItem>
+                    <SelectItem value="leave">Leave</SelectItem>
+                    <SelectItem value="profile">My Profile</SelectItem>
+                    <SelectItem value="students">Create Student</SelectItem>
+                    <SelectItem value="assignments">Class Assignments</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <nav aria-label="Staff portal navigation" className="hidden rounded-lg border border-border bg-card p-3 lg:block">
+                <p className="mb-2 px-3 py-2 text-xs font-semibold uppercase text-muted-foreground">Workspace</p>
+                <TabsList className="flex h-auto w-full flex-col items-stretch gap-1 rounded-none bg-transparent p-0">
+                  <TabsTrigger value="exams" className="justify-start gap-3 px-3 py-2.5 text-left data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none"><BookOpen className="h-4 w-4 shrink-0" />My Exams</TabsTrigger>
+                  <TabsTrigger value="students-list" className="justify-start gap-3 px-3 py-2.5 text-left data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none"><Users className="h-4 w-4 shrink-0" />Students</TabsTrigger>
+                  <TabsTrigger value="results" className="justify-start gap-3 px-3 py-2.5 text-left data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none"><FileText className="h-4 w-4 shrink-0" />Student Results</TabsTrigger>
+                  <TabsTrigger value="timetable" className="justify-start gap-3 px-3 py-2.5 text-left data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none"><Calendar className="h-4 w-4 shrink-0" />Timetable</TabsTrigger>
+                  <TabsTrigger value="attendance" className="justify-start gap-3 px-3 py-2.5 text-left data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none"><ClipboardCheck className="h-4 w-4 shrink-0" />Attendance</TabsTrigger>
+                  <TabsTrigger value="results-mgmt" className="justify-start gap-3 px-3 py-2.5 text-left data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none"><Calculator className="h-4 w-4 shrink-0" />Results Management</TabsTrigger>
+                  <TabsTrigger value="assignments-mgr" className="justify-start gap-3 px-3 py-2.5 text-left data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none"><ClipboardList className="h-4 w-4 shrink-0" />Assignments</TabsTrigger>
+                  <TabsTrigger value="lesson-notes" className="justify-start gap-3 px-3 py-2.5 text-left data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none"><NotebookPen className="h-4 w-4 shrink-0" />Lesson Notes</TabsTrigger>
+                  <TabsTrigger value="leave" className="justify-start gap-3 px-3 py-2.5 text-left data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none"><CalendarClock className="h-4 w-4 shrink-0" />Leave</TabsTrigger>
+                  <TabsTrigger value="profile" className="justify-start gap-3 px-3 py-2.5 text-left data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none"><Settings2 className="h-4 w-4 shrink-0" />My Profile</TabsTrigger>
+                  <TabsTrigger value="students" className="justify-start gap-3 px-3 py-2.5 text-left data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none"><UserPlus className="h-4 w-4 shrink-0" />Create Student</TabsTrigger>
+                  <TabsTrigger value="assignments" className="justify-start gap-3 px-3 py-2.5 text-left data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none"><Users className="h-4 w-4 shrink-0" />Class Assignments</TabsTrigger>
+                </TabsList>
+              </nav>
+            </aside>
+            <div className="min-w-0 lg:col-start-1 lg:row-start-1">
 
           <TabsContent value="exams" className="space-y-4">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
@@ -258,6 +274,8 @@ export const TeacherDashboard = () => {
             </div>
             <TeacherClassAssignment teacherId={user?.id} />
           </TabsContent>
+            </div>
+          </div>
         </Tabs>
       </div>
     </DashboardLayout>
