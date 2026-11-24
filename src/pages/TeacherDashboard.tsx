@@ -1,10 +1,27 @@
 import React, { useState, useEffect } from 'react';
-import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { Card, CardContent } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
-import { BookOpen, Users, FileText, Plus, ClipboardCheck, Calculator, Loader2, Calendar, ClipboardList, NotebookPen, CalendarClock, UserPlus, Settings2 } from 'lucide-react';
+import {
+  BookOpen, Users, FileText, Plus, ClipboardCheck, Calculator, Loader2, Calendar,
+  ClipboardList, NotebookPen, CalendarClock, UserPlus, Settings2, LogOut,
+} from 'lucide-react';
+import { Logo } from '@/components/shared/Logo';
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarProvider,
+  SidebarTrigger,
+  useSidebar,
+} from '@/components/ui/sidebar';
 import { ConsolidatedExamCreator } from '@/components/shared/ConsolidatedExamCreator';
 import { TeacherExamBuilder } from '@/components/teacher/TeacherExamBuilder';
 import { EnhancedExamResults } from '@/components/teacher/EnhancedExamResults';
@@ -21,6 +38,88 @@ import { StaffProfileSettings } from '@/components/teacher/StaffProfileSettings'
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 
+const TEACHER_SECTIONS = [
+  { value: 'exams', label: 'My Exams', icon: BookOpen },
+  { value: 'students-list', label: 'Students', icon: Users },
+  { value: 'results', label: 'Student Results', icon: FileText },
+  { value: 'timetable', label: 'Timetable', icon: Calendar },
+  { value: 'attendance', label: 'Attendance', icon: ClipboardCheck },
+  { value: 'results-mgmt', label: 'Results Management', icon: Calculator },
+  { value: 'assignments-mgr', label: 'Assignments', icon: ClipboardList },
+  { value: 'lesson-notes', label: 'Lesson Notes', icon: NotebookPen },
+  { value: 'leave', label: 'Leave', icon: CalendarClock },
+  { value: 'profile', label: 'My Profile', icon: Settings2 },
+  { value: 'students', label: 'Create Student', icon: UserPlus },
+  { value: 'assignments', label: 'Class Assignments', icon: Users },
+];
+
+interface TeacherPortalSidebarProps {
+  userName?: string | null;
+  userRole?: string | null;
+  onLogout: () => void | Promise<void>;
+}
+
+const TeacherPortalSidebar = ({ userName, userRole, onLogout }: TeacherPortalSidebarProps) => {
+  const { state, isMobile, setOpenMobile } = useSidebar();
+  const collapsed = state === 'collapsed';
+
+  return (
+    <Sidebar collapsible="icon">
+      <SidebarHeader className="h-20 justify-center border-b border-sidebar-border px-4">
+        <Logo size="sm" showText={!collapsed} className="[&_span:first-of-type]:text-sidebar-accent-foreground [&_span:last-of-type]:text-sidebar-foreground/60" />
+      </SidebarHeader>
+      <SidebarContent className="gap-0 py-2">
+        <SidebarGroup className="px-2 py-1">
+          {!collapsed && (
+            <SidebarGroupLabel className="text-[10px] font-bold uppercase text-sidebar-foreground/45">
+              Workspace
+            </SidebarGroupLabel>
+          )}
+          <SidebarGroupContent>
+            <TabsList aria-label="Staff portal navigation" className="flex h-auto w-full flex-col items-stretch gap-1 rounded-none bg-transparent p-0">
+              {TEACHER_SECTIONS.map(({ value, label, icon: Icon }) => (
+                <TabsTrigger
+                  key={value}
+                  value={value}
+                  title={collapsed ? label : undefined}
+                  onClick={() => {
+                    if (isMobile) setOpenMobile(false);
+                  }}
+                  className="h-10 w-full min-w-0 justify-start gap-3 rounded-md px-3 text-left text-sm font-medium text-sidebar-foreground/80 shadow-none data-[state=active]:rounded-l-none data-[state=active]:border-l-2 data-[state=active]:border-sidebar-primary data-[state=active]:bg-sidebar-accent data-[state=active]:font-semibold data-[state=active]:text-sidebar-accent-foreground data-[state=active]:shadow-none"
+                >
+                  <Icon className="h-4 w-4 shrink-0" />
+                  {!collapsed && <span className="truncate">{label}</span>}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </SidebarGroupContent>
+        </SidebarGroup>
+      </SidebarContent>
+      <SidebarFooter className="border-t border-sidebar-border p-3">
+        <div className="flex min-w-0 items-center gap-2 px-1 py-2">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-sidebar-accent font-heading text-xs font-bold text-sidebar-accent-foreground">
+            {(userName || 'S').slice(0, 1).toUpperCase()}
+          </span>
+          {!collapsed && (
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-xs font-semibold">{userName || 'Staff Member'}</span>
+              <span className="block truncate text-[10px] uppercase text-sidebar-foreground/45">{userRole || 'Staff'}</span>
+            </span>
+          )}
+        </div>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton type="button" onClick={() => void onLogout()} title="Log out">
+              <LogOut className="h-4 w-4" />
+              {!collapsed && <span>Log out</span>}
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarFooter>
+    </Sidebar>
+  );
+};
+
 interface TeacherStats {
   totalExams: number;
   questionsBank: number;
@@ -29,7 +128,7 @@ interface TeacherStats {
 }
 
 export const TeacherDashboard = () => {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const [activeSection, setActiveSection] = useState('exams');
   const [examRevision, setExamRevision] = useState(0);
   const [stats, setStats] = useState<TeacherStats>({
@@ -97,9 +196,31 @@ export const TeacherDashboard = () => {
     }
   };
   
+  const activeSectionTitle = TEACHER_SECTIONS.find(section => section.value === activeSection)?.label ?? 'Staff Portal';
+
   return (
-    <DashboardLayout title="Teacher Dashboard">
-      <div className="space-y-8">
+    <SidebarProvider>
+      <Tabs value={activeSection} onValueChange={setActiveSection} orientation="vertical" className="w-full">
+        <div className="flex min-h-svh w-full bg-background font-body">
+          <TeacherPortalSidebar userName={user?.name} userRole={user?.role} onLogout={logout} />
+          <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+            <header className="sticky top-0 z-10 border-b border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/90">
+              <div className="flex h-16 items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+                <div className="flex min-w-0 items-center gap-3">
+                  <SidebarTrigger aria-label="Toggle staff navigation" className="h-9 w-9 border border-border" />
+                  <div className="min-w-0">
+                    <p className="truncate text-[10px] font-bold uppercase text-muted-foreground">Staff Portal</p>
+                    <h1 className="truncate font-heading text-base font-semibold leading-tight">{activeSectionTitle}</h1>
+                  </div>
+                </div>
+                <div className="hidden max-w-[220px] text-right sm:block">
+                  <p className="truncate text-sm font-semibold">{user?.name || 'Staff Member'}</p>
+                  <p className="truncate text-[11px] text-muted-foreground">{user?.role || 'Staff'}</p>
+                </div>
+              </div>
+            </header>
+            <main className="flex-1 overflow-auto">
+              <div className="mx-auto w-full max-w-[1600px] space-y-6 p-4 sm:p-6 lg:p-8">
         {/* Stats Overview */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <Card>
@@ -156,51 +277,6 @@ export const TeacherDashboard = () => {
             </CardContent>
           </Card>
         </div>
-
-        {/* Main Content Tabs */}
-        <Tabs value={activeSection} onValueChange={setActiveSection} orientation="vertical" className="w-full">
-          <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_16rem] lg:items-start">
-            <aside className="min-w-0 lg:sticky lg:top-5 lg:col-start-2 lg:row-start-1">
-              <div className="lg:hidden">
-                <Select value={activeSection} onValueChange={setActiveSection}>
-                  <SelectTrigger aria-label="Staff portal section">
-                    <SelectValue placeholder="Choose a section" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="exams">My Exams</SelectItem>
-                    <SelectItem value="students-list">Students</SelectItem>
-                    <SelectItem value="results">Student Results</SelectItem>
-                    <SelectItem value="timetable">Timetable</SelectItem>
-                    <SelectItem value="attendance">Attendance</SelectItem>
-                    <SelectItem value="results-mgmt">Results Management</SelectItem>
-                    <SelectItem value="assignments-mgr">Assignments</SelectItem>
-                    <SelectItem value="lesson-notes">Lesson Notes</SelectItem>
-                    <SelectItem value="leave">Leave</SelectItem>
-                    <SelectItem value="profile">My Profile</SelectItem>
-                    <SelectItem value="students">Create Student</SelectItem>
-                    <SelectItem value="assignments">Class Assignments</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <nav aria-label="Staff portal navigation" className="hidden rounded-lg border border-border bg-card p-3 lg:block">
-                <p className="mb-2 px-3 py-2 text-xs font-semibold uppercase text-muted-foreground">Workspace</p>
-                <TabsList className="flex h-auto w-full flex-col items-stretch gap-1 rounded-none bg-transparent p-0">
-                  <TabsTrigger value="exams" className="justify-start gap-3 px-3 py-2.5 text-left data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none"><BookOpen className="h-4 w-4 shrink-0" />My Exams</TabsTrigger>
-                  <TabsTrigger value="students-list" className="justify-start gap-3 px-3 py-2.5 text-left data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none"><Users className="h-4 w-4 shrink-0" />Students</TabsTrigger>
-                  <TabsTrigger value="results" className="justify-start gap-3 px-3 py-2.5 text-left data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none"><FileText className="h-4 w-4 shrink-0" />Student Results</TabsTrigger>
-                  <TabsTrigger value="timetable" className="justify-start gap-3 px-3 py-2.5 text-left data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none"><Calendar className="h-4 w-4 shrink-0" />Timetable</TabsTrigger>
-                  <TabsTrigger value="attendance" className="justify-start gap-3 px-3 py-2.5 text-left data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none"><ClipboardCheck className="h-4 w-4 shrink-0" />Attendance</TabsTrigger>
-                  <TabsTrigger value="results-mgmt" className="justify-start gap-3 px-3 py-2.5 text-left data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none"><Calculator className="h-4 w-4 shrink-0" />Results Management</TabsTrigger>
-                  <TabsTrigger value="assignments-mgr" className="justify-start gap-3 px-3 py-2.5 text-left data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none"><ClipboardList className="h-4 w-4 shrink-0" />Assignments</TabsTrigger>
-                  <TabsTrigger value="lesson-notes" className="justify-start gap-3 px-3 py-2.5 text-left data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none"><NotebookPen className="h-4 w-4 shrink-0" />Lesson Notes</TabsTrigger>
-                  <TabsTrigger value="leave" className="justify-start gap-3 px-3 py-2.5 text-left data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none"><CalendarClock className="h-4 w-4 shrink-0" />Leave</TabsTrigger>
-                  <TabsTrigger value="profile" className="justify-start gap-3 px-3 py-2.5 text-left data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none"><Settings2 className="h-4 w-4 shrink-0" />My Profile</TabsTrigger>
-                  <TabsTrigger value="students" className="justify-start gap-3 px-3 py-2.5 text-left data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none"><UserPlus className="h-4 w-4 shrink-0" />Create Student</TabsTrigger>
-                  <TabsTrigger value="assignments" className="justify-start gap-3 px-3 py-2.5 text-left data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none"><Users className="h-4 w-4 shrink-0" />Class Assignments</TabsTrigger>
-                </TabsList>
-              </nav>
-            </aside>
-            <div className="min-w-0 lg:col-start-1 lg:row-start-1">
 
           <TabsContent value="exams" className="space-y-4">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
@@ -274,10 +350,11 @@ export const TeacherDashboard = () => {
             </div>
             <TeacherClassAssignment teacherId={user?.id} />
           </TabsContent>
-            </div>
           </div>
-        </Tabs>
-      </div>
-    </DashboardLayout>
+            </main>
+          </div>
+        </div>
+      </Tabs>
+    </SidebarProvider>
   );
 };
