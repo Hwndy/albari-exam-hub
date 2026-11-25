@@ -12,3 +12,6 @@
 - [x] Harden teacher/admin provisioning and verify exact roles after account creation.
 - [x] Replace the admin user list with a paginated server-side directory including auth-only accounts.
 - [x] Rework staff portal navigation as a left-side admin-style panel.
+- [ ] Add one-click assignment of every available subject to all teacher accounts.
+- [ ] Change staff score entry to assigned classes → subjects → student roster.
+- [ ] Ensure score entry fields visibly show the full entered value.

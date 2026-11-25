@@ -15,6 +15,12 @@ import { fetchClassRoster, RosterStudent } from '@/lib/class-roster';
 import { format } from 'date-fns';
 
 interface ScoreRow { test1: string; test2: string; exam: string }
+interface ManualScoresEntryProps {
+  lockedClassId?: string;
+  lockedSubjectId?: string;
+  lockedClassName?: string;
+  lockedSubjectName?: string;
+}
 
 interface AcademicSession {
   id: string;
@@ -41,14 +47,19 @@ const gradeFor = (total: number) => {
   return 'F';
 };
 
-export const ManualScoresEntry: React.FC = () => {
+export const ManualScoresEntry: React.FC<ManualScoresEntryProps> = ({
+  lockedClassId,
+  lockedSubjectId,
+  lockedClassName,
+  lockedSubjectName,
+}) => {
   const { toast } = useToast();
   const { user } = useAuth();
   const { classes, subjects, unscoped, loading: scopeLoading } = useTeacherScope();
   const [sessions, setSessions] = useState<AcademicSession[]>([]);
 
-  const [classId, setClassId] = useState('');
-  const [subjectId, setSubjectId] = useState('');
+  const [classId, setClassId] = useState(lockedClassId || '');
+  const [subjectId, setSubjectId] = useState(lockedSubjectId || '');
   const [term, setTerm] = useState('First Term');
   const [sessionId, setSessionId] = useState('');
 
@@ -58,6 +69,12 @@ export const ManualScoresEntry: React.FC = () => {
   const [saving, setSaving] = useState(false);
   const [touched, setTouched] = useState(false);
   const requestId = useRef(0);
+  const selectionLocked = Boolean(lockedClassId && lockedSubjectId);
+
+  useEffect(() => {
+    if (lockedClassId !== undefined) setClassId(lockedClassId);
+    if (lockedSubjectId !== undefined) setSubjectId(lockedSubjectId);
+  }, [lockedClassId, lockedSubjectId]);
 
   useEffect(() => {
     (async () => {
@@ -227,28 +244,33 @@ export const ManualScoresEntry: React.FC = () => {
     <div className="space-y-4">
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg">Enter Test 1, Test 2 &amp; Exam Scores</CardTitle>
+          <CardTitle className="text-lg">{selectionLocked ? 'Enter Scores' : 'Enter Test 1, Test 2 & Exam Scores'}</CardTitle>
+          {selectionLocked && (
+            <p className="text-sm text-muted-foreground">{lockedClassName} · {lockedSubjectName}</p>
+          )}
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-            <div className="space-y-2">
-              <Label>Class</Label>
-              <Select value={classId} onValueChange={setClassId} disabled={scopeLoading}>
-                <SelectTrigger><SelectValue placeholder="Select class" /></SelectTrigger>
-                <SelectContent>
-                  {classes.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <Label>Subject</Label>
-              <Select value={subjectId} onValueChange={setSubjectId} disabled={scopeLoading}>
-                <SelectTrigger><SelectValue placeholder="Select subject" /></SelectTrigger>
-                <SelectContent>
-                  {subjects.map(s => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            </div>
+          <div className={`grid grid-cols-1 gap-4 ${selectionLocked ? 'sm:grid-cols-2' : 'sm:grid-cols-4'}`}>
+            {!selectionLocked && <>
+              <div className="space-y-2">
+                <Label>Class</Label>
+                <Select value={classId} onValueChange={setClassId} disabled={scopeLoading}>
+                  <SelectTrigger><SelectValue placeholder="Select class" /></SelectTrigger>
+                  <SelectContent>
+                    {classes.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label>Subject</Label>
+                <Select value={subjectId} onValueChange={setSubjectId} disabled={scopeLoading}>
+                  <SelectTrigger><SelectValue placeholder="Select subject" /></SelectTrigger>
+                  <SelectContent>
+                    {subjects.map(s => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+            </>}
             <div className="space-y-2">
               <Label>Term</Label>
               <Select value={term} onValueChange={setTerm}>
@@ -309,9 +331,9 @@ export const ManualScoresEntry: React.FC = () => {
                   <TableHeader>
                     <TableRow>
                       <TableHead>Student</TableHead>
-                      <TableHead className="text-center w-32">Test 1 (/20)</TableHead>
-                      <TableHead className="text-center w-32">Test 2 (/20)</TableHead>
-                      <TableHead className="text-center w-32">Exam (/60)</TableHead>
+                      <TableHead className="min-w-[8rem] text-center">Test 1 (/20)</TableHead>
+                      <TableHead className="min-w-[8rem] text-center">Test 2 (/20)</TableHead>
+                      <TableHead className="min-w-[8rem] text-center">Exam (/60)</TableHead>
                       <TableHead className="text-center w-24">Total</TableHead>
                       <TableHead className="text-center w-20">Grade</TableHead>
                     </TableRow>
@@ -331,19 +353,19 @@ export const ManualScoresEntry: React.FC = () => {
                           <TableCell>
                             <Input type="number" min={0} max={20} value={row.test1}
                               aria-invalid={overMax(row.test1, 20)}
-                              className={overMax(row.test1, 20) ? 'border-destructive' : undefined}
+                              className={`w-full min-w-[7rem] text-center tabular-nums ${overMax(row.test1, 20) ? 'border-destructive' : ''}`}
                               onChange={e => setScore(st.student_id, 'test1', e.target.value)} />
                           </TableCell>
                           <TableCell>
                             <Input type="number" min={0} max={20} value={row.test2}
                               aria-invalid={overMax(row.test2, 20)}
-                              className={overMax(row.test2, 20) ? 'border-destructive' : undefined}
+                              className={`w-full min-w-[7rem] text-center tabular-nums ${overMax(row.test2, 20) ? 'border-destructive' : ''}`}
                               onChange={e => setScore(st.student_id, 'test2', e.target.value)} />
                           </TableCell>
                           <TableCell>
                             <Input type="number" min={0} max={60} value={row.exam}
                               aria-invalid={overMax(row.exam, 60)}
-                              className={overMax(row.exam, 60) ? 'border-destructive' : undefined}
+                              className={`w-full min-w-[7rem] text-center tabular-nums ${overMax(row.exam, 60) ? 'border-destructive' : ''}`}
                               onChange={e => setScore(st.student_id, 'exam', e.target.value)} />
                           </TableCell>
                           <TableCell className="text-center font-semibold">{total || ''}</TableCell>
