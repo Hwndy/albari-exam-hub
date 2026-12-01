@@ -15,3 +15,7 @@
 - [x] Add one-click assignment of every available subject to all teacher accounts.
 - [x] Change staff score entry to assigned classes → subjects → student roster.
 - [x] Ensure score entry fields visibly show the full entered value.
+- [ ] Separate public admissions by campus and grade while keeping arm allocation for staff.
+- [ ] Normalize existing Main/Annex offerings and preserve legacy student/class records.
+- [ ] Show campus context in admissions and student lists; support adding arms at either campus.
+- [ ] Verify campus grade choices and the admin placement workflow.
