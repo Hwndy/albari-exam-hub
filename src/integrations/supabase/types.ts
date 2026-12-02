@@ -1585,6 +1585,56 @@ export type Database = {
           },
         ]
       }
+      class_subjects: {
+        Row: {
+          class_id: string
+          created_at: string
+          created_by: string | null
+          id: string
+          subject_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          class_id: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          subject_id: string
+          updated_at?: string
+        }
+        Update: {
+          class_id?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          subject_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "class_subjects_class_id_fkey"
+            columns: ["class_id"]
+            isOneToOne: false
+            referencedRelation: "classes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "class_subjects_class_id_fkey"
+            columns: ["class_id"]
+            isOneToOne: false
+            referencedRelation: "v_enrolment_by_class"
+            referencedColumns: ["class_id"]
+          },
+          {
+            foreignKeyName: "class_subjects_subject_id_fkey"
+            columns: ["subject_id"]
+            isOneToOne: false
+            referencedRelation: "subjects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       class_timetables: {
         Row: {
           class_id: string | null
@@ -6595,6 +6645,10 @@ export type Database = {
             }
             Returns: undefined
           }
+      set_class_curricula: {
+        Args: { p_class_ids: string[]; p_subject_ids: string[] }
+        Returns: number
+      }
       set_document_verification: {
         Args: { p_document_id: string; p_reason?: string; p_status: string }
         Returns: {
