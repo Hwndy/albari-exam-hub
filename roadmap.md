@@ -15,6 +15,10 @@
 - [x] Add one-click assignment of every available subject to all teacher accounts.
 - [x] Change staff score entry to assigned classes → subjects → student roster.
 - [x] Ensure score entry fields visibly show the full entered value.
+- [ ] Add empty-by-default class curriculum lists with manual per-class and bulk-by-section assignment.
+- [ ] Scope score entry, teacher subject lists, broadsheets, and report cards to each configured class curriculum.
+- [ ] Validate curriculum access and preserve legacy scores while unconfigured classes are being set up.
+- [ ] Verify curriculum filtering with focused tests and end-to-end preview checks.
 - [ ] Separate public admissions by campus and grade while keeping arm allocation for staff.
 - [ ] Normalize existing Main/Annex offerings and preserve legacy student/class records.
 - [ ] Show campus context in admissions and student lists; support adding arms at either campus.
