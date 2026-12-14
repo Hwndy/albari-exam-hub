@@ -9,6 +9,7 @@ import { Plus, Edit, Trash2, BookOpen, Users } from 'lucide-react';
 import { Subject, SubjectAssignment, Profile } from '@/types/auth';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import { ClassCurriculumManagement } from '@/components/admin/ClassCurriculumManagement';
 export const SubjectManagement = () => {
   const [subjects, setSubjects] = useState<Subject[]>([]);
   const [assignments, setAssignments] = useState<SubjectAssignment[]>([]);
@@ -374,6 +375,8 @@ export const SubjectManagement = () => {
           </Dialog>
         </div>
       </div>
+
+      <ClassCurriculumManagement />
 
       <Dialog open={assignAllOpen} onOpenChange={(open) => {
         setAssignAllOpen(open);

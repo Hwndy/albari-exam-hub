@@ -12,6 +12,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { useTeacherScope } from '@/hooks/useTeacherScope';
 import { fetchClassRoster, RosterStudent } from '@/lib/class-roster';
+import { filterSubjectsForClass, type ClassSubjectMapping } from '@/lib/class-curriculum';
 import { format } from 'date-fns';
 
 interface ScoreRow { test1: string; test2: string; exam: string }
@@ -64,12 +65,36 @@ export const ManualScoresEntry: React.FC<ManualScoresEntryProps> = ({
   const [sessionId, setSessionId] = useState('');
 
   const [students, setStudents] = useState<RosterStudent[]>([]);
+  const [classSubjectMappings, setClassSubjectMappings] = useState<ClassSubjectMapping[]>([]);
   const [scores, setScores] = useState<Record<string, ScoreRow>>({});
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [touched, setTouched] = useState(false);
   const requestId = useRef(0);
   const selectionLocked = Boolean(lockedClassId && lockedSubjectId);
+  const classCurriculum = useMemo(
+    () => classId ? filterSubjectsForClass(classId, subjects, classSubjectMappings) : { configured: false, subjects: [] },
+    [classId, classSubjectMappings, subjects],
+  );
+
+  useEffect(() => {
+    let active = true;
+    if (!classId) {
+      setClassSubjectMappings([]);
+      return () => { active = false; };
+    }
+    setClassSubjectMappings([]);
+    (async () => {
+      const { data, error } = await supabase.from('class_subjects').select('class_id, subject_id').eq('class_id', classId);
+      if (!active) return;
+      if (error) {
+        toast({ title: 'Could not load class subjects', description: error.message, variant: 'destructive' });
+        return;
+      }
+      setClassSubjectMappings((data || []) as ClassSubjectMapping[]);
+    })();
+    return () => { active = false; };
+  }, [classId, toast]);
 
   useEffect(() => {
     if (lockedClassId !== undefined) setClassId(lockedClassId);
@@ -90,10 +115,10 @@ export const ManualScoresEntry: React.FC<ManualScoresEntryProps> = ({
   }, []);
 
   useEffect(() => {
-    if (classId && subjectId && sessionId && term) loadStudentsAndScores();
+    if (classId && subjectId && sessionId && term && classCurriculum.configured && classCurriculum.subjects.some(subject => subject.id === subjectId)) loadStudentsAndScores();
     else { setStudents([]); setScores({}); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [classId, subjectId, sessionId, term]);
+  }, [classId, subjectId, sessionId, term, classCurriculum.configured, classSubjectMappings]);
 
   const loadStudentsAndScores = async () => {
     const id = ++requestId.current;
@@ -239,6 +264,7 @@ export const ManualScoresEntry: React.FC<ManualScoresEntryProps> = ({
   };
 
   const filtersComplete = Boolean(classId && subjectId && sessionId && term);
+  const canEnterSubject = classCurriculum.configured && classCurriculum.subjects.some(subject => subject.id === subjectId);
 
   return (
     <div className="space-y-4">
@@ -254,7 +280,7 @@ export const ManualScoresEntry: React.FC<ManualScoresEntryProps> = ({
             {!selectionLocked && <>
               <div className="space-y-2">
                 <Label>Class</Label>
-                <Select value={classId} onValueChange={setClassId} disabled={scopeLoading}>
+                <Select value={classId} onValueChange={value => { setClassId(value); setSubjectId(''); }} disabled={scopeLoading}>
                   <SelectTrigger><SelectValue placeholder="Select class" /></SelectTrigger>
                   <SelectContent>
                     {classes.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
@@ -266,9 +292,10 @@ export const ManualScoresEntry: React.FC<ManualScoresEntryProps> = ({
                 <Select value={subjectId} onValueChange={setSubjectId} disabled={scopeLoading}>
                   <SelectTrigger><SelectValue placeholder="Select subject" /></SelectTrigger>
                   <SelectContent>
-                    {subjects.map(s => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
+                    {classCurriculum.subjects.map(s => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
                   </SelectContent>
                 </Select>
+                {classId && !classCurriculum.configured && <p className="text-xs text-muted-foreground">Assign subjects to this class in Academics → Subjects before entering scores.</p>}
               </div>
             </>}
             <div className="space-y-2">
@@ -310,6 +337,10 @@ export const ManualScoresEntry: React.FC<ManualScoresEntryProps> = ({
             <div className="py-12 text-center text-muted-foreground">
               Select a class, subject, term and session to begin.
             </div>
+          ) : !classCurriculum.configured ? (
+            <div className="py-12 text-center text-muted-foreground">This class has no curriculum yet. Configure its subjects in Academics → Subjects.</div>
+          ) : !canEnterSubject ? (
+            <div className="py-12 text-center text-muted-foreground">Choose a subject assigned to this class.</div>
           ) : students.length === 0 ? (
             <div className="py-12 text-center text-muted-foreground space-y-1">
               <Users className="h-6 w-6 mx-auto opacity-60" />
@@ -377,7 +408,7 @@ export const ManualScoresEntry: React.FC<ManualScoresEntryProps> = ({
                 </Table>
               </div>
               <div className="flex justify-end p-4 border-t">
-                <Button onClick={handleSave} disabled={saving || hasInvalid}>
+                <Button onClick={handleSave} disabled={saving || hasInvalid || !canEnterSubject}>
                   {saving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4 mr-2" />}
                   Save Scores
                 </Button>

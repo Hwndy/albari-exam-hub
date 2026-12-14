@@ -8,6 +8,7 @@ import { Loader2, Printer, Download, ClipboardList } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useTeacherScope } from '@/hooks/useTeacherScope';
 import { fetchClassRoster, RosterStudent, toCsv, downloadCsv } from '@/lib/class-roster';
+import { filterRowsForClass, filterSubjectsForClass, type ClassSubjectMapping } from '@/lib/class-curriculum';
 import { printNode } from '@/lib/print-node';
 
 const TERMS: Record<string, 'first' | 'second' | 'third'> = {
@@ -21,6 +22,7 @@ export const Broadsheet: React.FC = () => {
   const [sessionId, setSessionId] = useState('');
   const [term, setTerm] = useState('First Term');
   const [rows, setRows] = useState<any[]>([]);
+  const [classSubjectMappings, setClassSubjectMappings] = useState<ClassSubjectMapping[]>([]);
   const [students, setStudents] = useState<RosterStudent[]>([]);
   const [loading, setLoading] = useState(false);
   const printRef = useRef<HTMLDivElement>(null);
@@ -45,7 +47,7 @@ export const Broadsheet: React.FC = () => {
     (async () => {
       setLoading(true);
       try {
-        const [roster, scores] = await Promise.all([
+        const [roster, scores, curriculum] = await Promise.all([
           fetchClassRoster(classId),
           supabase
             .from('v_student_term_scores')
@@ -53,15 +55,25 @@ export const Broadsheet: React.FC = () => {
             .eq('class_id', classId)
             .eq('session_id', sessionId)
             .eq('term', TERMS[term]),
+          supabase.from('class_subjects').select('class_id, subject_id').eq('class_id', classId),
         ]);
+        if (scores.error) throw scores.error;
+        if (curriculum.error) throw curriculum.error;
         if (id !== requestId.current) return;
+        const mappings = (curriculum.data || []) as ClassSubjectMapping[];
+        setClassSubjectMappings(mappings);
         setStudents(roster);
-        setRows(scores.data || []);
+        setRows(filterRowsForClass(classId, scores.data || [], mappings));
       } finally {
         if (id === requestId.current) setLoading(false);
       }
     })();
   }, [classId, sessionId, term]);
+
+  const subjectsForClass = useMemo(
+    () => classId ? filterSubjectsForClass(classId, subjects, classSubjectMappings).subjects : [],
+    [classId, classSubjectMappings, subjects],
+  );
 
   const grid = useMemo(() => {
     const byStudent: Record<string, Record<string, number>> = {};
@@ -75,7 +87,7 @@ export const Broadsheet: React.FC = () => {
 
   const table = useMemo(() => {
     const body = students.map(st => {
-      const scores = subjects.map(s => grid[st.student_id]?.[s.id]);
+      const scores = subjectsForClass.map(s => grid[st.student_id]?.[s.id]);
       const nums = scores.filter(v => typeof v === 'number') as number[];
       const total = nums.reduce((a, b) => a + b, 0);
       const avg = nums.length ? Math.round((total / nums.length) * 10) / 10 : 0;
@@ -84,16 +96,16 @@ export const Broadsheet: React.FC = () => {
     const ranked = [...body].sort((a, b) => b.total - a.total);
     const positionOf = new Map(ranked.map((r, i) => [r.student.student_id, i + 1]));
     return body.map(r => ({ ...r, position: r.recorded ? positionOf.get(r.student.student_id)! : null }));
-  }, [students, subjects, grid]);
+  }, [students, subjectsForClass, grid]);
 
   const subjectAverages = useMemo(
-    () => subjects.map(s => {
+    () => subjectsForClass.map(s => {
       const nums = students
         .map(st => grid[st.student_id]?.[s.id])
         .filter(v => typeof v === 'number') as number[];
       return nums.length ? Math.round((nums.reduce((a, b) => a + b, 0) / nums.length) * 10) / 10 : null;
     }),
-    [subjects, students, grid]
+    [subjectsForClass, students, grid]
   );
 
   const className = classes.find(c => c.id === classId)?.name || 'class';
@@ -101,7 +113,7 @@ export const Broadsheet: React.FC = () => {
   const hasScores = rows.length > 0;
 
   const exportCsv = () => {
-    const header = ['Student', 'Admission No', ...subjects.map(s => s.name), 'Total', 'Average', 'Position'];
+    const header = ['Student', 'Admission No', ...subjectsForClass.map(s => s.name), 'Total', 'Average', 'Position'];
     const body = table.map(r => [
       r.student.full_name,
       r.student.admission_number || '',
@@ -115,6 +127,8 @@ export const Broadsheet: React.FC = () => {
       toCsv([header, ...body])
     );
   };
+
+  const curriculumConfigured = classId !== '' && subjectsForClass.length > 0;
 
   return (
     <div className="space-y-4">
@@ -148,6 +162,10 @@ export const Broadsheet: React.FC = () => {
             <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin" /></div>
           ) : !classId || !sessionId ? (
             <div className="py-12 text-center text-muted-foreground">Select a class, term and session.</div>
+          ) : !classId ? (
+            <div className="py-12 text-center text-muted-foreground">Select a class, term and session.</div>
+          ) : !curriculumConfigured ? (
+            <div className="py-12 text-center text-muted-foreground">This class has no subjects assigned yet. Configure its curriculum in Academics → Subjects.</div>
           ) : students.length === 0 ? (
             <div className="py-12 text-center text-muted-foreground">No students are assigned to this class yet.</div>
           ) : (
@@ -184,7 +202,7 @@ export const Broadsheet: React.FC = () => {
                   <TableHeader>
                     <TableRow>
                       <TableHead>Student</TableHead>
-                      {subjects.map(s => <TableHead key={s.id} className="text-center">{s.name}</TableHead>)}
+                      {subjectsForClass.map(s => <TableHead key={s.id} className="text-center">{s.name}</TableHead>)}
                       <TableHead className="text-center">Total</TableHead>
                       <TableHead className="text-center">Avg</TableHead>
                       <TableHead className="text-center">Pos</TableHead>

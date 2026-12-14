@@ -32,7 +32,7 @@ export function filterSubjectsForClass<T extends { id: string }>(
   mappings: ClassSubjectMapping[],
 ): { configured: boolean; subjects: T[] } {
   const assignedIds = getClassSubjectIds(classId, mappings);
-  if (assignedIds.size === 0) return { configured: false, subjects };
+  if (assignedIds.size === 0) return { configured: false, subjects: [] };
   return { configured: true, subjects: subjects.filter(subject => assignedIds.has(subject.id)) };
 }
 
@@ -42,6 +42,6 @@ export function filterRowsForClass<T extends { subject_id?: string | null }>(
   mappings: ClassSubjectMapping[],
 ): T[] {
   const assignedIds = getClassSubjectIds(classId, mappings);
-  if (assignedIds.size === 0) return rows;
+  if (assignedIds.size === 0) return [];
   return rows.filter(row => row.subject_id != null && assignedIds.has(row.subject_id));
 }
