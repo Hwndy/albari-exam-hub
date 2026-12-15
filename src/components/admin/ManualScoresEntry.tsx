@@ -115,10 +115,16 @@ export const ManualScoresEntry: React.FC<ManualScoresEntryProps> = ({
   }, []);
 
   useEffect(() => {
-    if (classId && subjectId && sessionId && term && classCurriculum.configured && classCurriculum.subjects.some(subject => subject.id === subjectId)) loadStudentsAndScores();
-    else { setStudents([]); setScores({}); }
+    if (classId && subjectId && sessionId && term && classCurriculum.configured && classCurriculum.subjects.some(subject => subject.id === subjectId)) {
+      void loadStudentsAndScores();
+    } else {
+      requestId.current += 1;
+      setLoading(false);
+      setStudents([]);
+      setScores({});
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [classId, subjectId, sessionId, term, classCurriculum.configured, classSubjectMappings]);
+  }, [classId, subjectId, sessionId, term, classCurriculum.configured, classCurriculum.subjects]);
 
   const loadStudentsAndScores = async () => {
     const id = ++requestId.current;
