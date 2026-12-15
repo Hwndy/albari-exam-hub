@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'bun:test';
+import { describe, expect, it } from 'vitest';
 import { filterRowsForClass, filterSubjectsForClass, type ClassSubjectMapping } from './class-curriculum';
 
 describe('class curriculum filtering', () => {

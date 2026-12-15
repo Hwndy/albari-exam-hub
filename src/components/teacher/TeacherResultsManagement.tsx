@@ -150,10 +150,11 @@ export const TeacherResultsManagement: React.FC = () => {
           ) : classes.length ? (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {classes.map(classItem => {
-                const subjectCount = new Set(subjectAssignments
+                const assignedSubjectIds = new Set(subjectAssignments
                   .filter(assignment => assignment.class_id === null || assignment.class_id === classItem.id)
-                  .map(assignment => assignment.subject_id))
-                  .intersection(getClassSubjectIds(classItem.id, classSubjectMappings)).size;
+                  .map(assignment => assignment.subject_id));
+                const curriculumSubjectIds = getClassSubjectIds(classItem.id, classSubjectMappings);
+                const subjectCount = [...assignedSubjectIds].filter(subjectId => curriculumSubjectIds.has(subjectId)).length;
                 return (
                   <Card key={classItem.id}>
                     <CardContent className="p-0">
