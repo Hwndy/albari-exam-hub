@@ -19,6 +19,10 @@
 - [ ] Scope score entry, teacher subject lists, broadsheets, and report cards to each configured class curriculum.
 - [ ] Validate curriculum access and preserve legacy scores while unconfigured classes are being set up.
 - [ ] Verify curriculum filtering with focused tests and end-to-end preview checks.
+- [ ] Restore the student roster when teachers select an assigned class and curriculum subject for score entry.
+- [ ] Keep archived students out of every active student roster, score-entry list, and report-card distribution list.
+- [ ] Fit each generated report card onto one printed page regardless of subject count.
+- [ ] Verify result entry, archived-student exclusion, and one-page report printing across their active screens.
 - [ ] Separate public admissions by campus and grade while keeping arm allocation for staff.
 - [ ] Normalize existing Main/Annex offerings and preserve legacy student/class records.
 - [ ] Show campus context in admissions and student lists; support adding arms at either campus.
